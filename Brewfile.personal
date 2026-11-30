@@ -1,0 +1,32 @@
+# Personal Mac only. Not for a work Mac.
+#   brew bundle --file=Brewfile.personal
+
+tap "kingsotn/tap"
+
+brew "cloud-sql-proxy"
+brew "doppler"
+brew "googleworkspace-cli"
+brew "libpq"
+brew "openjdk"
+brew "rclone"
+brew "subfinder"
+brew "trufflehog"
+brew "vercel"
+brew "wrangler"
+
+cask "1password"
+cask "antigravity-cli"
+cask "brave-browser"
+cask "chatgpt"
+cask "claude"
+cask "codex"
+cask "docker-desktop"
+cask "gcloud-cli"
+cask "google-chrome"
+cask "grok-bot"
+cask "screen-studio"
+cask "slack"
+cask "spotify"
+cask "tailscale-app"
+cask "wechat"
+cask "zoom"

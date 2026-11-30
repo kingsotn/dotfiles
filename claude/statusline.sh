@@ -6,6 +6,7 @@ INPUT=$(cat)
 
 # Parse all fields with jq
 MODEL=$(echo "$INPUT" | jq -r '.model.display_name // "?"')
+SESSION_NAME=$(echo "$INPUT" | jq -r '.session_name // ""')
 USED_PCT=$(echo "$INPUT" | jq -r '.context_window.used_percentage // 0' | cut -d. -f1)
 CTX_SIZE=$(echo "$INPUT" | jq -r '.context_window.context_window_size // 200000')
 COST=$(echo "$INPUT" | jq -r '.cost.total_cost_usd // 0')
@@ -61,31 +62,33 @@ BRIGHT_MAGENTA="\033[95m"
 # Net lines delta
 NET_LINES=$((LINES_ADD - LINES_DEL))
 
-# Git branch + worktree
+# Dir path (~-relative) + git branch + worktree detection
 CWD=$(echo "$INPUT" | jq -r '.cwd // ""')
-WORKTREE_BRANCH=$(echo "$INPUT" | jq -r '.worktree.branch // ""')
-WORKTREE_NAME=$(echo "$INPUT" | jq -r '.worktree.name // ""')
+[ -z "$CWD" ] && CWD=$(pwd)
 
-if [ -n "$WORKTREE_BRANCH" ]; then
-  BRANCH="$WORKTREE_BRANCH"
-  IS_WORKTREE=1
-elif [ -n "$WORKTREE_NAME" ]; then
-  BRANCH="$WORKTREE_NAME"
-  IS_WORKTREE=1
-else
-  IS_WORKTREE=0
-  if [ -n "$CWD" ]; then
-    BRANCH=$(git -C "$CWD" --no-optional-locks rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
-  else
-    BRANCH=$(git --no-optional-locks rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
-  fi
+# ~/-relative path
+case "$CWD" in
+  "$HOME") DIR="~" ;;
+  "$HOME"/*) DIR="~/${CWD#$HOME/}" ;;
+  *) DIR="$CWD" ;;
+esac
+
+# Branch: prefer harness-provided worktree branch, else ask git
+BRANCH=$(echo "$INPUT" | jq -r '.worktree.branch // ""')
+if [ -z "$BRANCH" ]; then
+  BRANCH=$(git -C "$CWD" --no-optional-locks rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+fi
+# Detached HEAD → short sha
+if [ "$BRANCH" = "HEAD" ]; then
+  BRANCH=$(git -C "$CWD" --no-optional-locks rev-parse --short HEAD 2>/dev/null || echo "HEAD")
 fi
 
-if [ -z "$BRANCH" ]; then
-  BRANCH="${CWD:-$(pwd)}"
-  IS_PATH=1
-else
-  IS_PATH=0
+# Linked worktree when git-dir != git-common-dir
+IS_WORKTREE=0
+GIT_DIR=$(git -C "$CWD" --no-optional-locks rev-parse --absolute-git-dir 2>/dev/null || echo "")
+if [ -n "$GIT_DIR" ]; then
+  COMMON_DIR=$(git -C "$CWD" --no-optional-locks rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo "")
+  [ -n "$COMMON_DIR" ] && [ "$GIT_DIR" != "$COMMON_DIR" ] && IS_WORKTREE=1
 fi
 
 # Cost formatting
@@ -103,13 +106,26 @@ fi
 
 SEP="${DIM} │ ${RESET}"
 
-# Branch segment
-if [ "$IS_WORKTREE" -eq 1 ]; then
-  BRANCH_STR="${BOLD}${BRIGHT_YELLOW}wt:${BRANCH}${RESET}"
-elif [ "$IS_PATH" -eq 1 ]; then
-  BRANCH_STR="${BOLD}${BRIGHT_CYAN}${BRANCH}${RESET}"
+# Session name segment (truncate to 24 chars)
+if [ -n "$SESSION_NAME" ]; then
+  if [ "${#SESSION_NAME}" -gt 24 ]; then
+    SESSION_NAME="${SESSION_NAME:0:23}…"
+  fi
+  NAME_STR="${BOLD}${SESSION_NAME}${RESET}${SEP}"
 else
-  BRANCH_STR="${BOLD}${BRIGHT_CYAN}${BRANCH}${RESET}"
+  NAME_STR=""
+fi
+
+# Path + branch segment
+DIR_STR="${BOLD}${BRIGHT_CYAN}${DIR}${RESET}"
+if [ -n "$BRANCH" ]; then
+  if [ "$IS_WORKTREE" -eq 1 ]; then
+    BRANCH_STR="${SEP}${BOLD}${BRIGHT_YELLOW}${BRANCH}${RESET}${DIM} wt${RESET}"
+  else
+    BRANCH_STR="${SEP}${BOLD}${GREEN}${BRANCH}${RESET}"
+  fi
+else
+  BRANCH_STR=""
 fi
 
 # Model segment: "Claude Opus 4.6 (1M context)" → "Opus 4.6"
@@ -120,7 +136,7 @@ MODEL_STR="${BRIGHT_MAGENTA}${MODEL_SHORT}${RESET}"
 # Context segment
 CTX_STR="${PCT_COLOR}${BAR} ${USED_PCT}%/${CTX_LABEL}${RESET}"
 
-echo -e "${BRANCH_STR}${SEP}${MODEL_STR}${SEP}${CTX_STR}"
+echo -e "${NAME_STR}${DIR_STR}${BRANCH_STR}${SEP}${MODEL_STR}${SEP}${CTX_STR}"
 
 # ── Line 2: secondary stats ────────────────────────────────────────────────────
 echo -e "${DIM}cost:${RESET}${CYAN}${COST_FMT}${RESET}${SEP}${GREEN}+${LINES_ADD}${RESET}${RED}-${LINES_DEL}${RESET}${DIM}(${NET_LINES})${RESET}${SEP}${DIM}${DURATION_FMT}${RESET}"
