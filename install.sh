@@ -6,7 +6,7 @@
 #   ./install.sh --dry-run ...   print what each step does, change nothing
 #
 # Steps: brew shell git claude karabiner   (core, run by default)
-#        personal                          (Brewfile.personal, only if named)
+#        personal                          (personal Mac only, only if named)
 #
 # The script is safe to run again. It moves a file it replaces to
 # ~/.dotfiles-backup/<time>/ and never deletes it.
@@ -48,8 +48,11 @@ step_brew() {
 }
 
 step_personal() {
-  say "Personal apps (Brewfile.personal)"
-  run brew bundle --file="$DOTFILES/Brewfile.personal"
+  say "Personal Mac only: personal/ apps, shell modules, and helpers"
+  # .zshrc and .zprofile load personal/ only if this marker file exists.
+  echo "    create  ~/.dotfiles-personal"
+  run touch "$HOME/.dotfiles-personal"
+  run brew bundle --file="$DOTFILES/personal/Brewfile"
 }
 
 step_shell() {

@@ -1,6 +1,6 @@
 # Core setup for any Mac, including a work Mac.
 #   brew bundle --file=Brewfile
-# Personal-only apps are in Brewfile.personal.
+# Personal-only apps are in personal/Brewfile.
 
 tap "oven-sh/bun"
 
