@@ -91,6 +91,17 @@ cd ~/dev/dotfiles && ./install.sh && ./install.sh personal
 `.zshrc` and `.zprofile` load `personal/` only if that marker exists:
 `personal/zsh/rig.zsh` (`rig` command) and `personal/bin/` (`cao`, `cou`).
 
+### Mac set up before `personal/` existed
+
+If `rig`, `cao`, or `cou` stop working after a pull, the old `~/.zshrc` does not load `personal/`.
+Link the repo's shell files and create the marker. Skip the `personal` step to skip its brew install.
+
+```sh
+cd ~/dev/dotfiles && ./install.sh shell && touch ~/.dotfiles-personal
+```
+
+The script saves the old `~/.zshrc` and `~/.zprofile` in `~/.dotfiles-backup/<time>/`. Open a new terminal after it runs.
+
 Claude Code skills in `~/.claude/skills/` link to other repos (`mattpocock-skills`, `cursor-plugins`).
 Clone those repos, then make the links again.
 
