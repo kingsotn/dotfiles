@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Print Antigravity CLI (agy) usage limits.
+
+`agy -p /usage` prints one tab-separated line per bucket:
+group, label, remaining %, reset time (ISO 8601 UTC).
+"""
+import os, subprocess, sys, time
+from datetime import datetime
+
+def fmt_reset(iso):
+    when = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone()
+    remaining = when.timestamp() - time.time()
+    if remaining <= 0:
+        return f"reset due ({when:%a %b %-d %-I:%M%p})"
+    h, rem = divmod(int(remaining), 3600)
+    d, h = divmod(h, 24)
+    m = rem // 60
+    eta = f"{d}d {h}h" if d else (f"{h}h {m}m" if h else f"{m}m")
+    return f"resets in {eta} ({when:%a %b %-d %-I:%M%p})"
+
+env = {**os.environ, "AGY_CLI_DISABLE_AUTO_UPDATE": "true"}
+proc = subprocess.run(["agy", "-p", "/usage"], capture_output=True, text=True, env=env, timeout=60)
+rows = [line.split("\t") for line in proc.stdout.splitlines() if line.strip()]
+if proc.returncode or not rows or any(len(r) != 4 for r in rows):
+    sys.stderr.write(proc.stdout + proc.stderr)
+    sys.exit(proc.returncode or 1)
+
+print("Antigravity usage")
+group = None
+for g, label, left, reset in rows:
+    if g != group:
+        print(f"  {g}")
+        group = g
+    used = 100 - int(left.rstrip("%"))
+    name = label.removeprefix(g).replace(" Limit", "").replace(" Remaining", "").strip()
+    print(f"    {name}: {used}% used · {fmt_reset(reset)}")

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Cursor's Homebrew cask installs the CLI as `cursor-agent`; the curl installer
+# names it `agent`. This wrapper provides the documented name either way.
+if command -v cursor-agent >/dev/null 2>&1; then
+  exec cursor-agent "$@"
+fi
+exec /opt/homebrew/bin/cursor-agent "$@"

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Show Claude Code usage limits.
+exec claude /usage "$@"
