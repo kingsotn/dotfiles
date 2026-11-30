@@ -17,8 +17,8 @@ Config for my Macs, plus a Linux (Ubuntu/i3) port.
    ```
    To run only some steps, name them: `./install.sh shell git claude`.
    On a personal Mac, also run `./install.sh personal`.
-4. Set your git identity for this Mac in `~/.gitconfig.local`.
-   The script copies the current identity there, or writes `CHANGE_ME`.
+4. Set up git for this Mac as usual (work email, work credentials).
+   The script does not touch your identity or credentials. It only adds your aliases.
 5. Put work-only shell settings in `~/.zshrc.local` (tokens, work paths, aliases).
 6. Do the manual steps below. Then open a new terminal.
 
@@ -32,7 +32,7 @@ It is safe to run again.
 | `brew` | Homebrew packages | `Brewfile` |
 | `personal` | Personal apps (only if named) | `Brewfile.personal` |
 | `shell` | `~/.zshrc`, `~/.zprofile`, oh-my-zsh and plugins | `.zshrc`, `.zprofile`, `zsh/` |
-| `git` | `~/.gitconfig`, `~/.gitignore_global` | `git/` |
+| `git` | Adds `[include]` to `~/.gitconfig`; sets `core.excludesfile` only if unset | `git/` |
 | `claude` | `~/.claude/CLAUDE.md`, output style, `statusLine` | `claude/` |
 | `karabiner` | `~/.config/karabiner/` | `karabiner/` |
 
@@ -58,7 +58,7 @@ It is safe to run again.
 - `claude/` — Claude Code status line, global `CLAUDE.md`, output style
 - `zsh/` — shell modules: env, aliases, prompt, completion, rig
 - `bin/` — small CLI helpers (usage limits for Claude, Codex, Antigravity)
-- `git/` — shared git config and global ignore
+- `git/` — shared git aliases and global ignore (included, never replaces `~/.gitconfig`)
 - `karabiner/` — key remapping
 - `linux/` — Ubuntu/i3 port of the Mac keyboard and window setup (keyd, i3, kitty, zsh)
 - `sketchybar/`, `skhd/`, `yabai/` — old window manager setup, not in use and not installed
