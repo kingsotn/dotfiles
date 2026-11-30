@@ -6,10 +6,11 @@
 #   ./install.sh --dry-run ...   print what each step does, change nothing
 #
 # Steps: brew shell git claude karabiner   (core, run by default)
-#        personal                          (Brewfile.personal, only if named)
+#        personal                          (personal Mac only, only if named)
 #
 # The script is safe to run again. It moves a file it replaces to
 # ~/.dotfiles-backup/<time>/ and never deletes it.
+# It never replaces ~/.gitconfig: the git step only adds an [include] to it.
 set -euo pipefail
 
 DOTFILES=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -47,8 +48,11 @@ step_brew() {
 }
 
 step_personal() {
-  say "Personal apps (Brewfile.personal)"
-  run brew bundle --file="$DOTFILES/Brewfile.personal"
+  say "Personal Mac only: personal/ apps, shell modules, and helpers"
+  # .zshrc and .zprofile load personal/ only if this marker file exists.
+  echo "    create  ~/.dotfiles-personal"
+  run touch "$HOME/.dotfiles-personal"
+  run brew bundle --file="$DOTFILES/personal/Brewfile"
 }
 
 step_shell() {
@@ -66,25 +70,34 @@ step_shell() {
 
 step_git() {
   say "git"
-  # Keep the current identity: link replaces ~/.gitconfig, so copy it to the local file first.
-  if [[ ! -f "$HOME/.gitconfig.local" ]]; then
-    local name email
-    name=$(git config --global user.name 2>/dev/null || true)
-    email=$(git config --global user.email 2>/dev/null || true)
-    echo "    create  ~/.gitconfig.local (user.name=${name:-unset}, user.email=${email:-unset})"
+  # Never replace ~/.gitconfig: a work Mac owns it (identity, credentials, company settings).
+  # Only add an [include] for the shared aliases, at the top so local settings win.
+  local gc="$HOME/.gitconfig" inc="$DOTFILES/git/gitconfig" ign="$DOTFILES/git/gitignore_global"
+  if git config --global --get-all include.path 2>/dev/null | grep -qxF "$inc"; then
+    echo "    ok      $gc includes $inc"
+  else
+    if [[ -f "$gc" ]]; then
+      echo "    backup  $gc -> $BACKUP/.gitconfig"
+      run mkdir -p "$BACKUP"
+      run cp -p "$gc" "$BACKUP/.gitconfig"
+    fi
+    echo "    include $inc at the top of $gc"
     if (( ! DRY )); then
-      {
-        echo "# Machine-only git settings. Not in the repo."
-        echo "[user]"
-        echo "	name = ${name:-CHANGE_ME}"
-        echo "	email = ${email:-CHANGE_ME}"
-      } > "$HOME/.gitconfig.local"
+      local tmp; tmp=$(mktemp)
+      { printf '[include]\n\tpath = %s\n' "$inc"; [[ -f "$gc" ]] && cat "$gc"; } > "$tmp"
+      cat "$tmp" > "$gc" && rm -f "$tmp"
     fi
   fi
-  link git/gitconfig "$HOME/.gitconfig"
-  link git/gitignore_global "$HOME/.gitignore_global"
-  if grep -q CHANGE_ME "$HOME/.gitconfig.local" 2>/dev/null; then
-    echo "    TODO    set user.name and user.email in ~/.gitconfig.local"
+  # Use the shared global ignore only if this Mac has none.
+  local cur; cur=$(git config --global core.excludesfile 2>/dev/null || true)
+  if [[ -z "$cur" ]]; then
+    echo "    set     core.excludesfile = $ign"
+    run git config --global core.excludesfile "$ign"
+  else
+    echo "    ok      core.excludesfile is already $cur (not changed)"
+  fi
+  if [[ -z "$(git config --global user.email 2>/dev/null)" ]]; then
+    echo "    TODO    git config --global user.name \"...\"; git config --global user.email \"...\""
   fi
 }
 
@@ -123,7 +136,7 @@ steps=()
 for arg in "$@"; do
   case $arg in
     -n|--dry-run) DRY=1 ;;
-    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit ;;
+    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit ;;
     brew|personal|shell|git|claude|karabiner) steps+=("$arg") ;;
     *) echo "unknown step: $arg" >&2; exit 1 ;;
   esac

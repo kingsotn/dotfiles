@@ -1,7 +1,7 @@
-# Symlinked to ~/.gitconfig by install.sh.
-# Identity and machine-only settings live in ~/.gitconfig.local (not in the repo).
-[core]
-	excludesfile = ~/.gitignore_global
+# Shared git settings: aliases and defaults only.
+# install.sh adds an [include] for this file at the top of ~/.gitconfig.
+# ~/.gitconfig stays owned by each Mac: identity, credentials, and work settings live there.
+# Settings in ~/.gitconfig come after the include, so they win.
 [init]
 	defaultBranch = main
 [alias]
@@ -16,10 +16,3 @@
 	dc = diff --cached
 	undo = reset HEAD~1 --mixed
 	last = log -1 HEAD --stat
-[credential "https://github.com"]
-	helper = !gh auth git-credential
-[credential "https://gist.github.com"]
-	helper = !gh auth git-credential
-# Last, so local settings win.
-[include]
-	path = ~/.gitconfig.local

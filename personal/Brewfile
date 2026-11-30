@@ -1,5 +1,5 @@
 # Personal Mac only. Not for a work Mac.
-#   brew bundle --file=Brewfile.personal
+#   ./install.sh personal
 
 tap "kingsotn/tap"
 

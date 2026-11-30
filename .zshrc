@@ -14,6 +14,10 @@ source $ZSH/oh-my-zsh.sh
 
 # Everything else lives in dotfiles/zsh/. (N) keeps an empty dir from erroring.
 for _f in "$DOTFILES/zsh"/*.zsh(N); do source "$_f"; done
+# Personal-only modules (rig). Only on a Mac where `./install.sh personal` ran.
+if [[ -f "$HOME/.dotfiles-personal" ]]; then
+  for _f in "$DOTFILES/personal/zsh"/*.zsh(N); do source "$_f"; done
+fi
 unset _f
 
 fpath+=~/.zfunc; autoload -Uz compinit; compinit
